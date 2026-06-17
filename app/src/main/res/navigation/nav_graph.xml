@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_encode">
+
+    <fragment
+        android:id="@+id/nav_encode"
+        android:name="com.base64.tool.ui.encode.EncodeFragment"
+        android:label="@string/tab_encode" />
+
+    <fragment
+        android:id="@+id/nav_decode"
+        android:name="com.base64.tool.ui.decode.DecodeFragment"
+        android:label="@string/tab_decode" />
+
+    <fragment
+        android:id="@+id/nav_batch"
+        android:name="com.base64.tool.ui.batch.BatchFragment"
+        android:label="@string/tab_batch" />
+
+</navigation>

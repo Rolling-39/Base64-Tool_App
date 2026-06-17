@@ -1,0 +1,53 @@
+<resources>
+    <string name="app_name">Base64 Tool</string>
+    <string name="tab_encode">加密</string>
+    <string name="tab_decode">解密</string>
+    <string name="tab_batch">批量</string>
+
+    <!-- Encode -->
+    <string name="encode_input_hint">输入要加密的文本</string>
+    <string name="encode_pick_file">选择文件</string>
+    <string name="encode_button">加密</string>
+    <string name="encode_result_label">Base64 结果</string>
+    <string name="encode_copy">复制到剪贴板</string>
+    <string name="encode_copied">已复制到剪贴板</string>
+    <string name="encode_picked_file">已选文件: %1$s (%2$s)</string>
+    <string name="encode_status_encoded">已加密 %1$d 字符</string>
+    <string name="encode_no_input">请输入文本或选择文件</string>
+
+    <!-- Decode -->
+    <string name="decode_input_hint">粘贴 Base64 文本</string>
+    <string name="decode_button">解密</string>
+    <string name="decode_mode_auto">自动</string>
+    <string name="decode_mode_text">强制文本</string>
+    <string name="decode_mode_file">强制文件</string>
+    <string name="decode_detected_text">检测到: 文本</string>
+    <string name="decode_detected_binary">检测到: 二进制文件</string>
+    <string name="decode_save_as">另存为...</string>
+    <string name="decode_saved">已保存到 %1$s</string>
+    <string name="decode_result_label">解密结果</string>
+    <string name="decode_no_input">请输入 Base64 文本</string>
+
+    <!-- Batch -->
+    <string name="batch_select_folder">选择文件夹</string>
+    <string name="batch_mode_encrypt">加密</string>
+    <string name="batch_mode_decrypt">解密</string>
+    <string name="batch_start">开始</string>
+    <string name="batch_progress">%1$d / %2$d</string>
+    <string name="batch_summary">完成。成功: %1$d，失败: %2$d</string>
+    <string name="batch_selected_folder">已选: %1$s</string>
+    <string name="batch_no_folder">请先选择文件夹</string>
+    <string name="batch_running">正在处理...</string>
+    <string name="batch_no_files">文件夹中没有文件</string>
+    <string name="batch_result_ok">%1$s</string>
+    <string name="batch_result_fail">失败: %1$s</string>
+
+    <!-- Common -->
+    <string name="large_file_warning_title">大文件警告</string>
+    <string name="large_file_warning_message">此文件大小为 %1$s，处理大文件可能导致卡顿或内存不足。是否继续？</string>
+    <string name="continue_button">继续</string>
+    <string name="cancel">取消</string>
+    <string name="error_invalid_base64">无效的 Base64 输入</string>
+    <string name="error_generic">出错了: %1$s</string>
+    <string name="error_no_save_path">请选择保存位置</string>
+</resources>

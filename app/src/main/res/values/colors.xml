@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand seed -->
+    <color name="brand_primary">#FF39C5BB</color>
+
+    <!-- Light theme M3 tokens -->
+    <color name="md_primary">#FF39C5BB</color>
+    <color name="md_on_primary">#FF003734</color>
+    <color name="md_primary_container">#FF6FF8EB</color>
+    <color name="md_on_primary_container">#FF00201E</color>
+    <color name="md_secondary">#FF4A635F</color>
+    <color name="md_on_secondary">#FFFFFFFF</color>
+    <color name="md_secondary_container">#FFACE4DD</color>
+    <color name="md_on_secondary_container">#FF06201D</color>
+    <color name="md_tertiary">#FF446079</color>
+    <color name="md_on_tertiary">#FFFFFFFF</color>
+    <color name="md_background">#FFFAFDFB</color>
+    <color name="md_on_background">#FF191C1C</color>
+    <color name="md_surface">#FFFAFDFB</color>
+    <color name="md_on_surface">#FF191C1C</color>
+    <color name="md_surface_variant">#FFDAE5E2</color>
+    <color name="md_on_surface_variant">#FF3F4946</color>
+    <color name="md_error">#FFBA1A1A</color>
+    <color name="md_on_error">#FFFFFFFF</color>
+    <color name="md_outline">#FF6F7976</color>
+
+    <!-- Dark theme M3 tokens -->
+    <color name="md_primary_dark">#FF4ADAD0</color>
+    <color name="md_on_primary_dark">#FF003734</color>
+    <color name="md_primary_container_dark">#FF00504A</color>
+    <color name="md_on_primary_container_dark">#FF6FF8EB</color>
+    <color name="md_secondary_dark">#FF90C8C1</color>
+    <color name="md_on_secondary_dark">#FF0D3531</color>
+    <color name="md_secondary_container_dark">#FF284B46</color>
+    <color name="md_on_secondary_container_dark">#FFACE4DD</color>
+    <color name="md_tertiary_dark">#FFABC7E1</color>
+    <color name="md_on_tertiary_dark">#FF113148</color>
+    <color name="md_background_dark">#FF191C1C</color>
+    <color name="md_on_background_dark">#FFE0E3E1</color>
+    <color name="md_surface_dark">#FF191C1C</color>
+    <color name="md_on_surface_dark">#FFE0E3E1</color>
+    <color name="md_surface_variant_dark">#FF3F4946</color>
+    <color name="md_on_surface_variant_dark">#FFBEC9C6</color>
+    <color name="md_error_dark">#FFFFB4AB</color>
+    <color name="md_on_error_dark">#FF690005</color>
+    <color name="md_outline_dark">#FF899390</color>
+</resources>
