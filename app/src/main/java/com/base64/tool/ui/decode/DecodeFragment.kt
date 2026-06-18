@@ -1,6 +1,7 @@
 package com.base64.tool.ui.decode
 
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -42,11 +43,9 @@ class DecodeFragment : Fragment() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let {
-            val ok = viewModel.loadFileContent(requireContext(), it)
-            if (ok) {
-                getBottomNav()?.let { nav ->
-                    SnackbarUtils.showThemed(binding.root, nav, "已加载，点击解密")
-                }
+            viewModel.loadFileContent(requireContext(), it)
+            getBottomNav()?.let { nav ->
+                SnackbarUtils.showThemed(binding.root, nav, "已加载，点击解密")
             }
         }
     }
@@ -81,7 +80,6 @@ class DecodeFragment : Fragment() {
                     R.id.btn_mode_file -> DecodeMode.FILE
                     else -> DecodeMode.TEXT
                 }
-                // Clear input when switching modes
                 if (mode != viewModel.state.value.mode) {
                     binding.inputBase64.text?.clear()
                     viewModel.onInputChanged("")
@@ -92,6 +90,10 @@ class DecodeFragment : Fragment() {
 
         binding.btnDecode.setOnClickListener {
             viewModel.decode(requireContext())
+        }
+
+        binding.btnCancelDecode.setOnClickListener {
+            viewModel.cancelDecode()
         }
 
         binding.btnLoadFile.setOnClickListener {
@@ -109,18 +111,31 @@ class DecodeFragment : Fragment() {
         }
 
         binding.btnSaveAs.setOnClickListener {
-            createFile.launch("decoded_file")
+            createFile.launch(viewModel.getSaveFileName())
         }
 
         binding.btnSaveImage.setOnClickListener {
-            saveImageFile.launch("decoded_image.png")
+            // Force image extension if not already set
+            val ext = viewModel.state.value.detectedExt
+            val name = if (ext in listOf("jpg", "png", "gif", "webp", "bmp"))
+                viewModel.getSaveFileName()
+            else
+                "decoded_image.png"
+            saveImageFile.launch(name)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
-                    binding.progress.visibility =
-                        if (state.isLoading) View.VISIBLE else View.GONE
+                    // Loading / progress
+                    if (state.isLoading) {
+                        binding.progressArea.visibility = View.VISIBLE
+                        binding.progressBar.max = 100
+                        binding.progressBar.progress = state.progressPercent
+                        binding.progressPercent.text = "${state.progressPercent}%"
+                    } else {
+                        binding.progressArea.visibility = View.GONE
+                    }
                     binding.btnDecode.isEnabled = !state.isLoading
                     binding.toggleMode.isEnabled = !state.isLoading
 
@@ -145,29 +160,53 @@ class DecodeFragment : Fragment() {
                     binding.fileResultContainer.visibility = View.GONE
                     binding.savedPathText.visibility = View.GONE
                     binding.imageSavedPathText.visibility = View.GONE
+                    binding.detectedExtText.visibility = View.GONE
 
-                    if (state.isImageResult && state.decodedBytes != null) {
+                    if (state.isImageResult) {
                         binding.imageResultContainer.visibility = View.VISIBLE
-                        binding.imageInfoText.text =
-                            "图片 (${state.imageInfo}) | ${FileUtils.formatSize(state.decodedBytes.size.toLong())}"
-                        try {
-                            val bitmap = BitmapFactory.decodeByteArray(
-                                state.decodedBytes, 0, state.decodedBytes.size
-                            )
-                            binding.imageResult.setImageBitmap(bitmap)
-                        } catch (e: Exception) {
-                            binding.imageResultContainer.visibility = View.GONE
-                            binding.fileResultContainer.visibility = View.VISIBLE
-                            binding.fileInfoText.text =
-                                "二进制文件 (${FileUtils.formatSize(state.decodedBytes.size.toLong())})"
+                        val info = if (state.decodedBytes != null) {
+                            val sizeStr = FileUtils.formatSize(state.decodedBytes.size.toLong())
+                            "图片 (${state.imageInfo}) | $sizeStr"
+                        } else {
+                            "图片 (${state.imageInfo})"
+                        }
+                        binding.imageInfoText.text = info
+                        // Load from cached file if available, otherwise from bytes
+                        if (state.cachedImagePath != null) {
+                            try {
+                                binding.imageResult.setImageURI(
+                                    android.net.Uri.parse("file://${state.cachedImagePath}"))
+                            } catch (_: Exception) {
+                                state.decodedBytes?.let { bytes ->
+                                    binding.imageResult.setImageBitmap(
+                                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+                                }
+                            }
+                        } else {
+                            state.decodedBytes?.let { bytes ->
+                                binding.imageResult.setImageBitmap(
+                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+                            }
+                        }
+                    } else if (state.isFileResult) {
+                        binding.fileResultContainer.visibility = View.VISIBLE
+                        val info = if (state.fileSize.isNotEmpty()) "大小: ${state.fileSize}" else "二进制文件"
+                        binding.fileInfoText.text = info
+                        if (state.detectedExt.isNotEmpty()) {
+                            binding.detectedExtText.visibility = View.VISIBLE
+                            binding.detectedExtText.text = "检测到格式: .${state.detectedExt}"
                         }
                     } else if (state.isTextResult && state.decodedText.isNotEmpty()) {
                         binding.textResultContainer.visibility = View.VISIBLE
                         binding.resultText.text = state.decodedText
-                    } else if (state.decodedBytes != null && !state.isTextResult) {
+                    } else if (state.decodedBytes != null && !state.isTextResult && !state.isImageResult) {
                         binding.fileResultContainer.visibility = View.VISIBLE
-                        binding.fileInfoText.text =
-                            "二进制文件 (${FileUtils.formatSize(state.decodedBytes.size.toLong())})"
+                        val sizeStr = FileUtils.formatSize(state.decodedBytes.size.toLong())
+                        binding.fileInfoText.text = "二进制文件 ($sizeStr)"
+                        if (state.detectedExt.isNotEmpty()) {
+                            binding.detectedExtText.visibility = View.VISIBLE
+                            binding.detectedExtText.text = "检测到格式: .${state.detectedExt}"
+                        }
                     }
 
                     state.savedPath?.let {

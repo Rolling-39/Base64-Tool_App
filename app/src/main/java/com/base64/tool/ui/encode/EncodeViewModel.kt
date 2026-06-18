@@ -29,7 +29,12 @@ data class EncodeUiState(
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val statusMessage: String = "",
-    val error: String? = null
+    val error: String? = null,
+    // Progress fields
+    val progressPercent: Int = 0,
+    val progressDone: Long = 0L,
+    val progressTotal: Long = 0L,
+    val elapsedSeconds: Float = 0f
 )
 
 class EncodeViewModel(application: Application) : AndroidViewModel(application) {
@@ -42,6 +47,8 @@ class EncodeViewModel(application: Application) : AndroidViewModel(application) 
     val state: StateFlow<EncodeUiState> = _state.asStateFlow()
 
     private var fullResult: String = ""
+    private var cachedFileUri: Uri? = null
+    private var baseName: String = ""
     private var encodeJob: Job? = null
 
     fun onModeChanged(mode: EncodeMode) {
@@ -67,7 +74,6 @@ class EncodeViewModel(application: Application) : AndroidViewModel(application) 
     fun encode(context: Context) {
         val current = _state.value
 
-        // Validate based on mode
         if (current.mode == EncodeMode.TEXT && current.inputText.isBlank()) {
             _state.update { it.copy(error = "请输入要加密的文本") }
             return
@@ -78,33 +84,58 @@ class EncodeViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         encodeJob = viewModelScope.launch {
+            val startTime = System.currentTimeMillis()
             _state.update {
                 it.copy(isLoading = true, isSuccess = false, error = null,
-                    hasResult = false, resultDisplay = "", resultLength = 0)
+                    hasResult = false, resultDisplay = "", resultLength = 0,
+                    progressPercent = 0, progressDone = 0L, progressTotal = 0L,
+                    elapsedSeconds = 0f)
             }
             fullResult = ""
+            cachedFileUri = null
+            baseName = current.pickedFileName ?: "encoded"
             try {
-                val result = if (current.mode == EncodeMode.FILE && current.pickedFileUri != null) {
-                    Base64Utils.encodeFileToString(context, current.pickedFileUri)
+                if (current.mode == EncodeMode.FILE && current.pickedFileUri != null) {
+                    // File mode: stream encode to cache (no memory load)
+                    val outName = baseName + ".txt"
+                    val outFile = java.io.File(context.cacheDir, outName)
+                    outFile.parentFile?.mkdirs()
+                    outFile.createNewFile()
+                    val outUri = android.net.Uri.fromFile(outFile)
+                    Base64Utils.encodeStream(context, current.pickedFileUri, outUri, current.pickedFileSize) { done, total, pct ->
+                        _state.update { it.copy(progressDone = done, progressTotal = total, progressPercent = pct) }
+                    }
+                    cachedFileUri = outUri
+                    // Show minimal info — don't load the full result
+                    val outSize = outFile.length()
+                    val elapsed = (System.currentTimeMillis() - startTime) / 1000f
+                    _state.update {
+                        it.copy(
+                            hasResult = true,
+                            resultDisplay = "文件: $outName",
+                            resultLength = outSize.toInt(),
+                            isLoading = false, isSuccess = true,
+                            statusMessage = "加密完成 (${FileUtils.formatSize(current.pickedFileSize)} → ${FileUtils.formatSize(outSize)}，${elapsed.toInt()}秒)",
+                            elapsedSeconds = elapsed
+                        )
+                    }
                 } else {
-                    Base64Utils.encodeText(current.inputText)
-                }
-                fullResult = result
-                val display = if (result.length > MAX_DISPLAY_CHARS) {
-                    result.take(MAX_DISPLAY_CHARS) +
-                        "\n\n... 结果过长已省略显示 (共 ${result.length} 字符)\n点击下方按钮复制完整内容"
-                } else {
-                    result
-                }
-                _state.update {
-                    it.copy(
-                        hasResult = true,
-                        resultDisplay = display,
-                        resultLength = result.length,
-                        isLoading = false,
-                        isSuccess = true,
-                        statusMessage = "加密成功，共 ${result.length} 字符"
-                    )
+                    // Text mode: encode in memory
+                    val result = Base64Utils.encodeText(current.inputText)
+                    fullResult = result
+                    val elapsed = (System.currentTimeMillis() - startTime) / 1000f
+                    val display = if (result.length > MAX_DISPLAY_CHARS) {
+                        result.take(MAX_DISPLAY_CHARS) +
+                            "\n\n... 结果过长已省略显示 (共 ${result.length} 字符)\n点击下方按钮复制完整内容"
+                    } else result
+                    _state.update {
+                        it.copy(
+                            hasResult = true, resultDisplay = display,
+                            resultLength = result.length, isLoading = false, isSuccess = true,
+                            statusMessage = "加密成功，共 ${result.length} 字符",
+                            elapsedSeconds = elapsed
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 _state.update {
@@ -120,6 +151,32 @@ class EncodeViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun getFullResult(): String = fullResult
+
+    fun saveResultToFile(context: Context, destUri: Uri) {
+        val srcUri = cachedFileUri
+        if (srcUri != null) {
+            // File mode: copy from cache to destination
+            context.contentResolver.openInputStream(srcUri)?.use { src ->
+                context.contentResolver.openOutputStream(destUri)?.use { dst ->
+                    src.copyTo(dst)
+                }
+            }
+        } else if (fullResult.isNotEmpty()) {
+            // Text mode: write string
+            context.contentResolver.openOutputStream(destUri)?.use {
+                it.write(fullResult.toByteArray(Charsets.UTF_8))
+            }
+        }
+    }
+
+    fun isFileMode(): Boolean = _state.value.mode == EncodeMode.FILE
+
+    fun getBaseName(): String {
+        val state = _state.value
+        return if (state.mode == EncodeMode.FILE && state.pickedFileName != null)
+            state.pickedFileName
+        else "base64_result"
+    }
 
     fun clearSuccess() {
         _state.update { it.copy(isSuccess = false) }

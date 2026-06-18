@@ -41,17 +41,14 @@ class EncodeFragment : Fragment() {
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
         uri?.let {
-            val text = viewModel.getFullResult()
-            if (text.isNotEmpty()) {
-                try {
-                    FileUtils.writeText(requireContext(), it, text)
-                    getBottomNav()?.let { nav ->
-                        SnackbarUtils.showThemed(binding.root, nav, "已保存")
-                    }
-                } catch (e: Exception) {
-                    getBottomNav()?.let { nav ->
-                        SnackbarUtils.showThemed(binding.root, nav, "保存失败: ${e.message}")
-                    }
+            try {
+                viewModel.saveResultToFile(requireContext(), it)
+                getBottomNav()?.let { nav ->
+                    SnackbarUtils.showThemed(binding.root, nav, "已保存")
+                }
+            } catch (e: Exception) {
+                getBottomNav()?.let { nav ->
+                    SnackbarUtils.showThemed(binding.root, nav, "保存失败: ${e.message}")
                 }
             }
         }
@@ -88,7 +85,6 @@ class EncodeFragment : Fragment() {
             }
         })
 
-        // Force clear-text end icon (backup for XML attribute)
         binding.textInputContainer.endIconMode =
             com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
 
@@ -111,6 +107,12 @@ class EncodeFragment : Fragment() {
         }
 
         binding.btnCopy.setOnClickListener {
+            if (viewModel.isFileMode()) {
+                getBottomNav()?.let { nav ->
+                    SnackbarUtils.showThemed(binding.root, nav, "文件模式请使用「另存为文本文件」保存")
+                }
+                return@setOnClickListener
+            }
             val result = viewModel.getFullResult()
             if (result.isNotEmpty()) {
                 ClipboardUtils.copy(requireContext(), result)
@@ -126,7 +128,8 @@ class EncodeFragment : Fragment() {
         }
 
         binding.btnSaveResult.setOnClickListener {
-            saveResultFile.launch("base64_result.txt")
+            val name = viewModel.getBaseName() + ".txt"
+            saveResultFile.launch(name)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -155,8 +158,11 @@ class EncodeFragment : Fragment() {
                         binding.toggleMode.isEnabled = false
                         binding.btnPickFile.isEnabled = false
                         binding.inputText.isEnabled = false
-                        binding.statusText.visibility = View.VISIBLE
-                        binding.statusText.text = "正在处理，请稍候..."
+                        // Progress bar
+                        binding.progressBar.max = 100
+                        binding.progressBar.progress = state.progressPercent
+                        binding.progressPercent.text = "${state.progressPercent}%"
+                        binding.progressTime.text = ""
                     } else {
                         binding.loadingArea.visibility = View.GONE
                         binding.btnEncode.isEnabled = true
@@ -176,7 +182,6 @@ class EncodeFragment : Fragment() {
                     if (state.hasResult) {
                         binding.resultArea.visibility = View.VISIBLE
                         val isFileResult = state.mode == EncodeMode.FILE
-                        // File mode: hide result display + copy, only show save
                         binding.resultCard.visibility = if (isFileResult) View.GONE else View.VISIBLE
                         binding.btnCopy.visibility = if (isFileResult) View.GONE else View.VISIBLE
                         if (!isFileResult) {

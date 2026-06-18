@@ -54,6 +54,14 @@ object FileUtils {
         return 0L
     }
 
+    /** Create a temp file in app's cache dir, return its Uri */
+    fun createCacheFile(context: Context, name: String): Uri {
+        val file = java.io.File(context.cacheDir, name)
+        file.parentFile?.mkdirs()
+        file.createNewFile()
+        return android.net.Uri.fromFile(file)
+    }
+
     /** Human-readable file size. */
     fun formatSize(bytes: Long): String {
         if (bytes <= 0) return "0 B"

@@ -76,7 +76,7 @@ class BatchFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
-                    // Folder label with file count
+                    // Folder label
                     if (state.folderName.isNotEmpty()) {
                         binding.folderLabel.visibility = View.VISIBLE
                         val countInfo = if (state.fileCount > 0)
@@ -97,18 +97,34 @@ class BatchFragment : Fragment() {
                     binding.btnSelectFolder.isEnabled = !state.isRunning
                     binding.toggleMode.isEnabled = !state.isRunning
 
-                    // Progress
+                    // Progress area
                     if (state.isRunning || state.progressTotal > 0) {
-                        binding.progressBar.visibility = View.VISIBLE
-                        binding.progressText.visibility = View.VISIBLE
+                        binding.progressArea.visibility = View.VISIBLE
                         val max = state.progressTotal.coerceAtLeast(1)
+                        // Total file progress
                         binding.progressBar.max = max
                         binding.progressBar.progress = state.progressCurrent
-                        binding.progressText.text =
-                            "${state.progressCurrent} / ${state.progressTotal}"
+                        binding.progressText.text = "${state.progressCurrent} / ${state.progressTotal}"
+
+                        // Elapsed time
+                        binding.progressTime.text = String.format("%.1f秒", state.elapsedSeconds)
+
+                        // Current file progress
+                        if (state.curFileName.isNotEmpty()) {
+                            binding.curFileName.visibility = View.VISIBLE
+                            binding.curFileName.text = "当前: ${state.curFileName}"
+                            binding.curFileProgress.visibility = View.VISIBLE
+                            binding.curFilePct.visibility = View.VISIBLE
+                            binding.curFileProgress.max = 100
+                            binding.curFileProgress.progress = state.curFileProgress
+                            binding.curFilePct.text = "${state.curFileProgress}%"
+                        } else {
+                            binding.curFileName.visibility = View.GONE
+                            binding.curFileProgress.visibility = View.GONE
+                            binding.curFilePct.visibility = View.GONE
+                        }
                     } else {
-                        binding.progressBar.visibility = View.GONE
-                        binding.progressText.visibility = View.GONE
+                        binding.progressArea.visibility = View.GONE
                     }
 
                     // Summary
